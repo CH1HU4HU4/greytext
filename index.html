@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>greytext: cut the bullshit</title>
+<meta name="description" content="Greytext is a skill that stops your agent adding filler text to every page it builds.">
+<script>document.documentElement.classList.add("js");</script>
+<style>
+  :root {
+    --bg: #000;
+    --ink: #fff;
+    --surface: #262626;
+    --frame: clamp(20px, 6vw, 96px);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-align: center;
+  }
+  ::selection { background: var(--ink); color: var(--bg); }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .visually-hidden {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .wordmark {
+    position: absolute;
+    top: clamp(20px, 4vw, 40px);
+    left: var(--frame);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .github {
+    position: absolute;
+    top: clamp(20px, 4vw, 40px);
+    right: var(--frame);
+    color: var(--ink);
+    font-size: 18px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .github:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+  /* hero: title, prompt, copy button. nothing else fits in this screen. */
+  .hero {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 56px var(--frame) 28px;
+  }
+  h1 {
+    font-size: clamp(1.9rem, 4.6vw, 3.6rem);
+    font-weight: 800;
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+    text-transform: lowercase;
+    width: 100%;
+    min-width: 0;
+  }
+  h1 .line { display: block; }
+  .install {
+    margin-top: clamp(14px, 2vh, 20px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: min(720px, 100%);
+    min-width: 0;
+  }
+  .install-label {
+    font-size: clamp(17px, 2vw, 20px);
+    font-weight: 700;
+  }
+  .install code {
+    width: 100%;
+    background: var(--surface);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: clamp(14px, 1.8vw, 15px);
+    line-height: 1.5;
+    padding: 12px 18px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .install button {
+    appearance: none;
+    border: 0;
+    background: var(--ink);
+    color: var(--bg);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 10px 22px;
+    cursor: pointer;
+  }
+  .install button:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .install button:active { transform: translateY(1px); }
+
+  /* explainer: two sentences past the fold. */
+  main { padding: 0 var(--frame); }
+  section {
+    max-width: 760px;
+    margin-inline: auto;
+    padding: clamp(80px, 14vh, 160px) 0 clamp(72px, 10vh, 120px);
+  }
+  section p {
+    font-size: clamp(23px, 3vw, 32px);
+    line-height: 1.45;
+    max-width: 36ch;
+    margin-inline: auto;
+  }
+
+  /* before/after wipe: drag, tap, or arrow keys on the focused slider. */
+  .compare {
+    --split: 50%;
+    position: relative;
+    aspect-ratio: 8 / 5;
+    width: min(740px, 100%);
+    margin-top: clamp(16px, 2.5vh, 24px);
+    overflow: hidden;
+    border-radius: 18px;
+    touch-action: none;
+  }
+  .compare img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .compare img.before { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+  .divider {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: var(--split);
+    width: 2px;
+    background: var(--ink);
+    transform: translateX(-1px);
+    pointer-events: none;
+  }
+  .handle {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .tag {
+    position: absolute;
+    bottom: 14px;
+    z-index: 2;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 7px 12px;
+    background: var(--bg);
+    color: var(--ink);
+    pointer-events: none;
+  }
+  .tag-before { left: 14px; }
+  .tag-after { right: 14px; }
+  .compare input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    cursor: ew-resize;
+    z-index: 3;
+  }
+  .compare input::-webkit-slider-thumb { -webkit-appearance: none; width: 44px; height: 44px; }
+  .compare input::-moz-range-thumb { width: 44px; height: 44px; border: 0; background: transparent; }
+  .compare input:focus-visible { outline: none; }
+  .compare:focus-within .handle { border-width: 3px; }
+
+  .js [data-reveal] { opacity: 0; transform: translateY(24px); }
+  .js [data-reveal].in { opacity: 1; transform: none; transition: opacity .7s ease, transform .7s ease; }
+
+  @media (max-width: 640px) {
+    h1 { font-size: clamp(1.9rem, 9vw, 2.8rem); }
+    h1 .line { display: block; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .js [data-reveal] { opacity: 1; transform: none; }
+    .js [data-reveal].in { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<span class="wordmark">greytext</span>
+<a class="github" href="https://github.com/CH1HU4HU4/greytext" aria-label="greytext on github">github &#8599;</a>
+
+<header class="hero">
+  <h1><span class="line">cut the bullshit</span> <span class="line">from your agent&rsquo;s websites</span></h1>
+  <h2 class="visually-hidden">before and after greytext</h2>
+  <div class="compare" id="compare">
+    <img class="after" src="demo/after.jpg" alt="The same hero with the filler text removed">
+    <img class="before" src="demo/before.jpg" alt="Landing page hero cluttered with small labels, badges and filler text">
+    <span class="tag tag-before">before</span>
+    <span class="tag tag-after">after</span>
+    <div class="divider" aria-hidden="true"><span class="handle"><svg width="20" height="14" viewBox="0 0 20 14" fill="none"><path d="M7 1L1 7l6 6M13 1l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+    <input type="range" min="0" max="100" value="50" aria-label="wipe between the hero with greytext and the hero without greytext">
+  </div>
+  <div class="install">
+    <span class="install-label">send to your agent:</span>
+    <code id="install-prompt">install the greytext skill from https://github.com/CH1HU4HU4/greytext. download SKILL.md from the repo root and save it to your skills folder as greytext/SKILL.md.</code>
+    <button type="button" id="copy-install">copy prompt</button>
+  </div>
+</header>
+
+<main>
+  <section id="what" data-reveal>
+    <h2 class="visually-hidden">what greytext is</h2>
+    <p>Your agent wraps every page it builds in text your visitors skip: a label over each heading, reassurance under each button, a footnote under each claim. Greytext cuts the filler and moves real terms beside the price or button they govern.</p>
+  </section>
+</main>
+
+<script>
+  var copyBtn = document.getElementById("copy-install");
+  var installCode = document.getElementById("install-prompt");
+  copyBtn.addEventListener("click", function () {
+    var text = installCode.textContent;
+    function done() {
+      copyBtn.textContent = "copied";
+      setTimeout(function () { copyBtn.textContent = "copy prompt"; }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, done);
+    } else {
+      var range = document.createRange();
+      range.selectNodeContents(installCode);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      try { document.execCommand("copy"); } catch (e) {}
+      sel.removeAllRanges();
+      done();
+    }
+  });
+
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    document.querySelectorAll("[data-reveal]").forEach(function (el) { io.observe(el); });
+  } else {
+    document.querySelectorAll("[data-reveal]").forEach(function (el) { el.classList.add("in"); });
+  }
+
+  var compare = document.getElementById("compare");
+  var range = compare.querySelector("input[type=range]");
+  var intro = { raf: 0, cancelled: false };
+  function setSplit(value) {
+    var v = Math.max(0, Math.min(100, value));
+    compare.style.setProperty("--split", v + "%");
+    range.value = v;
+  }
+  function cancelIntro() {
+    intro.cancelled = true;
+    if (intro.raf) cancelAnimationFrame(intro.raf);
+  }
+  range.addEventListener("input", function () {
+    cancelIntro();
+    setSplit(Number(range.value));
+  });
+  var clickAnim = 0;
+  function animateSplitTo(target) {
+    cancelIntro();
+    if (reduced) { setSplit(target); return; }
+    if (clickAnim) cancelAnimationFrame(clickAnim);
+    var startVal = Number(range.value);
+    var startTs = null;
+    function frame(ts) {
+      if (!startTs) startTs = ts;
+      var t = Math.min(1, (ts - startTs) / 380);
+      setSplit(startVal + (target - startVal) * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) clickAnim = requestAnimationFrame(frame);
+      else clickAnim = 0;
+    }
+    clickAnim = requestAnimationFrame(frame);
+  }
+  function pctFromEvent(e) {
+    var r = compare.getBoundingClientRect();
+    return ((e.clientX - r.left) / r.width) * 100;
+  }
+  var press = null;
+  range.addEventListener("pointerdown", function (e) {
+    cancelIntro();
+    if (clickAnim) { cancelAnimationFrame(clickAnim); clickAnim = 0; }
+    press = { x: e.clientX, target: pctFromEvent(e), dragging: false };
+    e.preventDefault();
+    range.focus({ preventScroll: true });
+    try { range.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  range.addEventListener("pointermove", function (e) {
+    if (!press) return;
+    if (!press.dragging && Math.abs(e.clientX - press.x) > 6) press.dragging = true;
+    if (press.dragging) setSplit(pctFromEvent(e));
+  });
+  function endPress() {
+    if (!press) return;
+    var wasDrag = press.dragging;
+    var target = press.target;
+    press = null;
+    if (!wasDrag) animateSplitTo(target);
+  }
+  range.addEventListener("pointerup", endPress);
+  range.addEventListener("pointercancel", function () { press = null; });
+
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduced && "IntersectionObserver" in window) {
+    var played = false;
+    var sweepIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting || played || intro.cancelled) return;
+        played = true;
+        sweepIO.disconnect();
+        var stops = [[0, 50], [0.3, 12], [0.75, 88], [1, 50]];
+        var start = null;
+        function frame(ts) {
+          if (intro.cancelled) return;
+          if (!start) start = ts;
+          var t = Math.min(1, (ts - start) / 2100);
+          for (var i = 1; i < stops.length; i++) {
+            if (t <= stops[i][0]) {
+              var span = stops[i][0] - stops[i - 1][0];
+              var local = span ? (t - stops[i - 1][0]) / span : 0;
+              var eased = local < 0.5 ? 2 * local * local : 1 - Math.pow(-2 * local + 2, 2) / 2;
+              setSplit(stops[i - 1][1] + (stops[i][1] - stops[i - 1][1]) * eased);
+              break;
+            }
+          }
+          if (t < 1) intro.raf = requestAnimationFrame(frame);
+        }
+        intro.raf = requestAnimationFrame(frame);
+      });
+    }, { threshold: 0.4 });
+    sweepIO.observe(compare);
+  }
+</script>
+</body>
+</html>
